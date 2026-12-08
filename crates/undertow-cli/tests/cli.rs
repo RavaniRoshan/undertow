@@ -30,7 +30,6 @@ impl Harness {
             .args(args)
             .env("UNDERTOW_STATE_DIR", self.state.path())
             .env("NO_COLOR", "1")
-            .env("UNDERTOW_DEBUG_PATHS", "1")
             .current_dir(self.work())
             .output()
             .expect("run undertow binary")
@@ -197,11 +196,6 @@ fn missing_file_is_reported_near_the_failure_and_filterable() {
     let items = page["items"].as_array().expect("event items");
     assert!(!items.is_empty(), "failed file.open events should exist");
 
-    let (_, tail_page) = harness.json(&[
-        "--json", "events", "--run", &id, "--after", "140", "--limit", "200",
-    ]);
-    let tail = serde_json::to_string_pretty(&tail_page["items"]).unwrap_or_default();
-
     let finding = findings
         .iter()
         .find(|finding| {
@@ -211,16 +205,11 @@ fn missing_file_is_reported_near_the_failure_and_filterable() {
         })
         .unwrap_or_else(|| {
             panic!(
-                "finding names the missing file; test cwd: {:?}; workspace: {:?}\nfindings: {}\nprocesses: {}\nfailed opens: {}",
-                std::env::current_dir(),
+                "finding names the missing file; workspace: {:?}\nfindings: {}\nprocesses: {}\nfailed opens: {}",
                 harness.work(),
                 serde_json::to_string_pretty(&report["findings"]).unwrap_or_default(),
                 serde_json::to_string_pretty(&report["processes"]).unwrap_or_default(),
-                serde_json::to_string_pretty(&items).unwrap_or_default()
-                    + "\ntail: "
-                    + &tail
-                    + "\nstderr: "
-                    + &String::from_utf8_lossy(&output.stderr)
+                serde_json::to_string_pretty(&items).unwrap_or_default(),
             )
         });
     assert_eq!(finding["severity"], "medium");

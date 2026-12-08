@@ -30,7 +30,7 @@ plan hoped for. Update it with every milestone.
 | JSON export | Done | Versioned bundle, `0600`, `--force` required to overwrite. |
 | Redaction | Done | Workspace-relative / salted digests / explicit raw mode. |
 | `doctor` | Done | Measured capabilities and storage status. |
-| Tests | Done | 37 tests, see counts below. |
+| Tests | Done | 38 tests, see counts below. |
 
 ## P1 checklist
 
@@ -69,7 +69,7 @@ Commands and expected results on the recorded host:
 ```sh
 cargo fmt --all -- --check                                  # clean
 cargo clippy --workspace --all-targets -- -D warnings       # clean
-cargo test --workspace                                      # 37 passed, 0 failed, 0 ignored
+cargo test --workspace                                      # 38 passed, 0 failed, 0 ignored
 cargo test --doc --workspace                                # 0 doc tests
 cargo build --release --workspace                           # success
 ```
@@ -83,9 +83,9 @@ Test breakdown:
 | `undertow-tui` unit tests | 2 |
 | `undertow-fixtures` unit test | 1 |
 | `undertow-model` property/invariant tests | 4 |
-| `undertow-analysis` rule/diff tests | 10 |
+| `undertow-analysis` rule/diff tests | 11 |
 | `undertow-cli` end-to-end tests | 13 |
-| **Total** | **37** |
+| **Total** | **38** |
 
 The CLI suite launches real processes and is skipped by nothing: if `ptrace` is
 denied, it fails with the kernel error.

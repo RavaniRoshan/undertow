@@ -76,6 +76,22 @@ fn open(
     event(run, seq, proc, EventKind::FileOpen, result, data, None)
 }
 
+fn stat_access(
+    run: &RunRecord,
+    seq: u64,
+    proc: &str,
+    path: &str,
+    resolution: PathResolution,
+    result: SyscallResult,
+) -> Event {
+    let data = json!({
+        "path": path,
+        "resolution": resolution.as_str(),
+        "truncated": false,
+    });
+    event(run, seq, proc, EventKind::FileStat, result, data, None)
+}
+
 fn exit(run: &RunRecord, seq: u64, proc: &str, code: i32) -> Event {
     let data = json!({ "code": code, "group": false });
     event(
@@ -131,6 +147,34 @@ fn missing_file_near_failed_exit_is_medium_for_comparable_paths() {
     assert_eq!(finding.confidence, undertow_model::Confidence::Inferred);
     assert_eq!(finding.evidence, vec![1, 4, 5]);
     assert!(finding.title.contains("missing-config.toml"));
+}
+
+#[test]
+fn missing_file_from_stat_only_is_medium_near_a_failed_exit() {
+    // coreutils built on statx may check existence and never open the path.
+    let run = run("r-stat", CaptureProfile::Workspace);
+    let processes = vec![
+        process(&run, "p-1", None, "sh"),
+        process(&run, "p-2", Some("p-1"), "cat"),
+    ];
+    let events = vec![
+        stat_access(
+            &run,
+            1,
+            "p-2",
+            "missing-config.toml",
+            PathResolution::WorkspaceRelative,
+            SyscallResult::errno("ENOENT"),
+        ),
+        exit(&run, 3, "p-2", 1),
+        exit(&run, 4, "p-1", 2),
+    ];
+    let findings = analyze(&snapshot(run, processes, events));
+    let matches = find(&findings, "R-MISSING-FILE");
+    assert_eq!(matches.len(), 1);
+    assert_eq!(matches[0].severity, Severity::Medium);
+    assert_eq!(matches[0].evidence, vec![1, 3, 4]);
+    assert!(matches[0].title.contains("missing-config.toml"));
 }
 
 #[test]

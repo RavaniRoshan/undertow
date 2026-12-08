@@ -24,7 +24,7 @@ Version 0.1.0. Linux x86_64 only. Developed and tested on WSL2
 WSL1 and aarch64 are not supported yet; aarch64 remains P1 research.
 
 - Core tracing, storage, analysis, CLI and TUI are implemented.
-- 37 tests (unit, property and end-to-end CLI) pass on the recorded host.
+- 38 tests (unit, property and end-to-end CLI) pass on the recorded host.
 - Benchmarks and known limitations are recorded honestly in
   [`docs/benchmarks.md`](docs/benchmarks.md).
 - The crates.io name `undertow` is already taken by an unrelated project, so

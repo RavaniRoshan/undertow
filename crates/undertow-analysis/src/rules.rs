@@ -1,8 +1,8 @@
 use std::collections::BTreeMap;
 
 use undertow_model::{
-    Confidence, Event, EventKind, ExitData, FileOpenData, Finding, GapData, PathResolution, ProcId,
-    RunSnapshot, Severity, sanitize_display,
+    Confidence, Event, EventKind, ExitData, Finding, GapData, PathResolution, ProcId, RunSnapshot,
+    Severity, sanitize_display,
 };
 
 use crate::event_paths;
@@ -105,20 +105,23 @@ fn missing_file_near_failure(
     let mut groups: BTreeMap<(String, ProcId), (Vec<u64>, PathResolution)> = BTreeMap::new();
     let mut successes: BTreeMap<String, Vec<u64>> = BTreeMap::new();
     for event in &snapshot.events {
-        if event.kind != EventKind::FileOpen {
+        // An existence check is as much evidence of a missing path as an
+        // open attempt; coreutils built on statx never calls open on a path it
+        // already knows is absent.
+        if !matches!(event.kind, EventKind::FileOpen | EventKind::FileStat) {
             continue;
         }
-        let Ok(data) = serde_json::from_value::<FileOpenData>(event.data.clone()) else {
+        let Some(path) = event_paths(event).into_iter().next() else {
             continue;
         };
         if event.result.is_enoent() {
             groups
-                .entry((data.path, event.process_id.clone()))
-                .or_insert_with(|| (Vec::new(), data.resolution))
+                .entry((path.path, event.process_id.clone()))
+                .or_insert_with(|| (Vec::new(), path.resolution))
                 .0
                 .push(event.seq);
         } else if event.result.ok {
-            successes.entry(data.path).or_default().push(event.seq);
+            successes.entry(path.path).or_default().push(event.seq);
         }
     }
 
@@ -189,7 +192,7 @@ fn missing_file_near_failure(
             "R-MISSING-FILE",
             format!("Missing file near failed exit: {}", sanitize_display(&path)),
             format!(
-                "{} attempted to open {} and received ENOENT before a failed exit. \
+                "{} attempted to access {} and received ENOENT before a failed exit. \
                  This is a candidate, not proof that the file caused the failure.",
                 proc,
                 sanitize_display(&path)

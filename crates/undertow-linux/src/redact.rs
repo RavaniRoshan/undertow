@@ -36,12 +36,6 @@ impl Redactor {
         raw_relative: Option<&str>,
         truncated: bool,
     ) -> RedactedPath {
-        if std::env::var_os("UNDERTOW_DEBUG_PATHS").is_some() {
-            eprintln!(
-                "undertow: debug path: absolute={absolute:?} raw={raw_relative:?} workspace={:?} profile={:?}",
-                self.workspace_root, self.profile
-            );
-        }
         if let Some(path) = absolute {
             let normalized = normalize_lexically(path);
             let (rendered, resolution) = self.render_absolute(&normalized);
