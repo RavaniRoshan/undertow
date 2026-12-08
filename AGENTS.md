@@ -13,7 +13,12 @@ cargo test --workspace
 cargo test --doc --workspace
 cargo build --release --workspace
 ./benches/run.sh            # release binaries required
+scripts/verify-launch.sh --local-only
 ```
+
+`scripts/verify-launch.sh` without `--local-only` additionally proves CI is
+green for HEAD and that the published v0.1.0 tarball, checksum and binary work;
+it needs an authenticated `gh` and network access.
 
 Integration tests launch real processes and need `ptrace` permission. They use
 isolated `UNDERTOW_STATE_DIR`/temp workspaces; never point them at the user's

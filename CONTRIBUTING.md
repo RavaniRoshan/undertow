@@ -51,6 +51,16 @@ cargo build --release --workspace
 `cargo audit` is advisory in CI. If a dependency advisory matters, fix or
 document a scoped exception with a link and expiry; do not blanket-ignore.
 
+For a release-readiness check, run the verifier:
+
+```sh
+scripts/verify-launch.sh               # local gates, demos, CI and release asset
+scripts/verify-launch.sh --local-only  # local gates and demos only
+```
+
+The full mode needs an authenticated `gh` and network access. It refuses to
+pass unless CI succeeded for HEAD and the published tarball verifies.
+
 ## Commits and pull requests
 
 - Keep commits small and explain *why*, not only *what*.
