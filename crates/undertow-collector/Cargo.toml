@@ -1,0 +1,10 @@
+[package]
+name = "undertow-collector"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+serde = "1.0.229"
+serde_json = "1.0.157"
+thiserror = "2.0.21"
+undertow-model = { version = "0.1.0", path = "../undertow-model" }

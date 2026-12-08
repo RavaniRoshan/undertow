@@ -1,0 +1,12 @@
+[package]
+name = "undertow-tui"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+crossterm = "0.29.0"
+ratatui = "0.30.2"
+serde_json = "1.0.157"
+thiserror = "2.0.21"
+undertow-analysis = { version = "0.1.0", path = "../undertow-analysis" }
+undertow-model = { version = "0.1.0", path = "../undertow-model" }

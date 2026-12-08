@@ -1,0 +1,34 @@
+name: Feature request
+description: Propose a capability or a rule, with the claim it should support.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What diagnosis or workflow is hard today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+      description: What should Undertow do, and what evidence would it record?
+    validations:
+      required: true
+  - type: dropdown
+    id: scope
+    attributes:
+      label: Scope
+      options:
+        - P0/P1 improvement to existing behaviour
+        - New platform or backend (needs ADR)
+        - P2 research (eBPF, SDK, plugins)
+        - Documentation or tests only
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence and uncertainty
+      description: How would this avoid unsupported causal claims or fabricated coverage?

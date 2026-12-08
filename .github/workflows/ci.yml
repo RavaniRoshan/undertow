@@ -1,0 +1,75 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: fmt, clippy, tests, release build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Resolve pinned toolchain
+        run: cargo --version   # rustup auto-installs rust-toolchain.toml
+
+      - name: Cache cargo registry and target
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock', 'rust-toolchain.toml') }}
+          restore-keys: ${{ runner.os }}-cargo-
+
+      - name: Formatting
+        run: cargo fmt --all -- --check
+
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+      - name: Tests (real ptrace traces)
+        run: |
+          cat /proc/sys/kernel/yama/ptrace_scope 2>/dev/null || true
+          cargo test --workspace
+
+      - name: Doc tests
+        run: cargo test --doc --workspace
+
+      - name: Release build
+        run: cargo build --release --workspace
+
+      - name: Doctor smoke test
+        run: ./target/release/undertow doctor --json
+
+      - name: TUI PTY smoke test
+        run: |
+          set -e
+          ./target/release/undertow run --label ci -- ./fixtures/broken-build.sh \
+            || test $? -eq 2
+          printf 'q' | timeout 10 script -qec "./target/release/undertow inspect --last" /dev/null
+
+  audit:
+    name: dependency advisories (advisory)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: rustsec/audit-check@v2.0.0
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+  # aarch64 is deliberately not built: the backend refuses non-x86_64 tracing
+  # instead of decoding the wrong ABI. See docs/adr/0005-release-scope.md.

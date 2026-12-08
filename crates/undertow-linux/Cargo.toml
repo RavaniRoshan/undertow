@@ -1,0 +1,14 @@
+[package]
+name = "undertow-linux"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+blake3 = "1.8.9"
+libc = "0.2.191"
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.157"
+thiserror = "2.0.21"
+tracing = "0.1.44"
+undertow-collector = { version = "0.1.0", path = "../undertow-collector" }
+undertow-model = { version = "0.1.0", path = "../undertow-model" }

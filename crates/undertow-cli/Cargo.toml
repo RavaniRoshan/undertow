@@ -1,0 +1,26 @@
+[package]
+name = "undertow-cli"
+version = "0.1.0"
+edition = "2024"
+
+[[bin]]
+name = "undertow"
+path = "src/main.rs"
+
+[dependencies]
+blake3 = "1.8.9"
+clap = { version = "4.6.10", features = ["derive"] }
+serde = "1.0.229"
+serde_json = "1.0.157"
+thiserror = "2.0.21"
+tracing = "0.1.44"
+tracing-subscriber = "0.3.23"
+undertow-analysis = { version = "0.1.0", path = "../undertow-analysis" }
+undertow-collector = { version = "0.1.0", path = "../undertow-collector" }
+undertow-linux = { version = "0.1.0", path = "../undertow-linux" }
+undertow-model = { version = "0.1.0", path = "../undertow-model" }
+undertow-store = { version = "0.1.0", path = "../undertow-store" }
+undertow-tui = { version = "0.1.0", path = "../undertow-tui" }
+
+[dev-dependencies]
+tempfile = "3.27.0"
