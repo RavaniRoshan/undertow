@@ -54,11 +54,11 @@ UNDERTOW_STATE_DIR=/tmp/u-state undertow --json run \
 | Stored events | 75 015 |
 | Dropped events | 0 |
 | Run state | complete |
-| Wall time (GNU `time`) | 10.58 s |
-| Peak RSS (GNU `time -v`, maximum resident set) | 94 524 KiB ≈ 92.3 MiB |
+| Wall time (GNU `time`) | 10.37 s |
+| Peak RSS (GNU `time -v`, maximum resident set) | 94 316 KiB ≈ 92.1 MiB |
 | Database file size | ≈ 22 MiB |
 | `undertow explain --run <id>` | 0.20 s |
-| Findings | 1 (`R-MISSING-FILE` candidate) |
+| Findings | 0 (the workload exits 0, so no failing chain) |
 
 Smaller run (5 000 attempts → 7 515 events): `explain` 0.02 s, database 2.3 MiB.
 

@@ -93,7 +93,7 @@ sorted by severity, confidence, evidence sequence and rule ID:
 
 | Rule | Evidence | Claim |
 | --- | --- | --- |
-| `R-MISSING-FILE` | ENOENT opens plus a failing ancestor chain | Candidate, never proof. Medium for comparable paths, Low for opaque hashed paths (last probe per process only). |
+| `R-MISSING-FILE` | ENOENT opens and existence checks (stat/access) plus a failing ancestor chain | Candidate, never proof. Medium for comparable paths, Low for opaque hashed paths (last probe per process only). |
 | `R-PERMISSION` | EACCES/EPERM file operations | Observed denial; role in the final failure is not established. |
 | `R-CHILD-FAILURE` | Failed child exit before a failing ancestor exit | Propagation candidate. |
 | `R-REPEATED-PROBE` | ≥3 failing accesses to the same comparable path | Repetition observed; retry loop or missing dependency. |
