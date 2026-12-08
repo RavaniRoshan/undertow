@@ -30,6 +30,7 @@ impl Harness {
             .args(args)
             .env("UNDERTOW_STATE_DIR", self.state.path())
             .env("NO_COLOR", "1")
+            .env("UNDERTOW_DEBUG_PATHS", "1")
             .current_dir(self.work())
             .output()
             .expect("run undertow binary")
@@ -211,6 +212,8 @@ fn missing_file_is_reported_near_the_failure_and_filterable() {
                 serde_json::to_string_pretty(&report["findings"]).unwrap_or_default(),
                 serde_json::to_string_pretty(&report["processes"]).unwrap_or_default(),
                 serde_json::to_string_pretty(&items).unwrap_or_default()
+                    + "\nstderr: "
+                    + &String::from_utf8_lossy(&output.stderr)
             )
         });
     assert_eq!(finding["severity"], "medium");
