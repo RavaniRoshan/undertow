@@ -176,22 +176,6 @@ fn missing_file_is_reported_near_the_failure_and_filterable() {
         "expected R-MISSING-FILE, got {:?}",
         report["findings"]
     );
-    let finding = findings
-        .iter()
-        .find(|finding| {
-            finding["title"]
-                .as_str()
-                .is_some_and(|title| title.contains("missing-config.toml"))
-        })
-        .unwrap_or_else(|| {
-            panic!(
-                "finding names the missing file; findings: {}",
-                serde_json::to_string_pretty(&report["findings"]).unwrap_or_default()
-            )
-        });
-    assert_eq!(finding["severity"], "medium");
-    assert_eq!(finding["confidence"], "inferred");
-    assert!(!finding["evidence"].as_array().unwrap().is_empty());
 
     let (events_output, page) = harness.json(&[
         "--json",
@@ -211,6 +195,29 @@ fn missing_file_is_reported_near_the_failure_and_filterable() {
     );
     let items = page["items"].as_array().expect("event items");
     assert!(!items.is_empty(), "failed file.open events should exist");
+
+    let finding = findings
+        .iter()
+        .find(|finding| {
+            finding["title"]
+                .as_str()
+                .is_some_and(|title| title.contains("missing-config.toml"))
+        })
+        .unwrap_or_else(|| {
+            panic!(
+                "finding names the missing file; test cwd: {:?}; workspace: {:?}\nfindings: {}\nprocesses: {}\nfailed opens: {}",
+                std::env::current_dir(),
+                harness.work(),
+                std::env::current_dir(),
+                serde_json::to_string_pretty(&report["findings"]).unwrap_or_default(),
+                serde_json::to_string_pretty(&report["processes"]).unwrap_or_default(),
+                serde_json::to_string_pretty(&items).unwrap_or_default()
+            )
+        });
+    assert_eq!(finding["severity"], "medium");
+    assert_eq!(finding["confidence"], "inferred");
+    assert!(!finding["evidence"].as_array().unwrap().is_empty());
+
     for event in items {
         assert_eq!(event["kind"], "file.open");
         assert_eq!(event["result"]["ok"], false);
