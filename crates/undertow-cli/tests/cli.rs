@@ -208,7 +208,6 @@ fn missing_file_is_reported_near_the_failure_and_filterable() {
                 "finding names the missing file; test cwd: {:?}; workspace: {:?}\nfindings: {}\nprocesses: {}\nfailed opens: {}",
                 std::env::current_dir(),
                 harness.work(),
-                std::env::current_dir(),
                 serde_json::to_string_pretty(&report["findings"]).unwrap_or_default(),
                 serde_json::to_string_pretty(&report["processes"]).unwrap_or_default(),
                 serde_json::to_string_pretty(&items).unwrap_or_default()
