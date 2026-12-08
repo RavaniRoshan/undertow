@@ -197,6 +197,11 @@ fn missing_file_is_reported_near_the_failure_and_filterable() {
     let items = page["items"].as_array().expect("event items");
     assert!(!items.is_empty(), "failed file.open events should exist");
 
+    let (_, tail_page) = harness.json(&[
+        "--json", "events", "--run", &id, "--after", "140", "--limit", "200",
+    ]);
+    let tail = serde_json::to_string_pretty(&tail_page["items"]).unwrap_or_default();
+
     let finding = findings
         .iter()
         .find(|finding| {
@@ -212,6 +217,8 @@ fn missing_file_is_reported_near_the_failure_and_filterable() {
                 serde_json::to_string_pretty(&report["findings"]).unwrap_or_default(),
                 serde_json::to_string_pretty(&report["processes"]).unwrap_or_default(),
                 serde_json::to_string_pretty(&items).unwrap_or_default()
+                    + "\ntail: "
+                    + &tail
                     + "\nstderr: "
                     + &String::from_utf8_lossy(&output.stderr)
             )
