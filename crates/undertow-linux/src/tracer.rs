@@ -319,7 +319,7 @@ impl<'a> Tracer<'a> {
             parent_id: None,
             exec_generation: 0,
             exe_key: procfs::exe_key(root_tid),
-            cwd: procfs::cwd(root_tid),
+            cwd: procfs::cwd(root_tid).or_else(|| Some(spec.cwd.clone())),
             initial_stop: false,
             pending: None,
             in_syscall: false,
@@ -415,7 +415,8 @@ impl<'a> Tracer<'a> {
         if !self.tasks.contains_key(&pid) {
             let tgid = procfs::tgid_of(pid).unwrap_or(pid);
             if tgid > 0 {
-                let task = self.create_task(pid, tgid, None);
+                let cwd = self.inherited_cwd(pid);
+                let task = self.create_task(pid, tgid, None, cwd);
                 self.tasks.insert(pid, task);
             }
         }
@@ -467,9 +468,15 @@ impl<'a> Tracer<'a> {
                 if let Ok(message) = trace_sys::get_event_msg(pid) {
                     let child = message as i32;
                     let parent_proc = self.tasks.get(&pid).map(|task| task.proc_id.clone());
+                    let parent_cwd = self.tasks.get(&pid).and_then(|task| task.cwd.clone());
                     if !self.tasks.contains_key(&child) {
                         let child_tgid = procfs::tgid_of(child).unwrap_or(child);
-                        let task = self.create_task(child, child_tgid, parent_proc.clone());
+                        let task = self.create_task(
+                            child,
+                            child_tgid,
+                            parent_proc.clone(),
+                            parent_cwd.clone(),
+                        );
                         self.tasks.insert(child, task);
                     } else if let Some(parent_proc) = parent_proc {
                         // The child's initial stop can be reported before the
@@ -501,6 +508,12 @@ impl<'a> Tracer<'a> {
                                 self.dropped_process = true;
                             }
                         }
+                    }
+                    if let Some(cwd) = parent_cwd
+                        && let Some(task) = self.tasks.get_mut(&child)
+                        && task.cwd.is_none()
+                    {
+                        task.cwd = Some(cwd);
                     }
                     let payload = self.tasks.get(&pid).map(|task| task.proc_id.clone()).zip(
                         self.tasks
@@ -545,7 +558,7 @@ impl<'a> Tracer<'a> {
         } else if let Some(task) = self.tasks.remove(&pid) {
             task
         } else {
-            self.create_task(pid, procfs::tgid_of(pid).unwrap_or(pid), None)
+            self.create_task(pid, procfs::tgid_of(pid).unwrap_or(pid), None, None)
         };
 
         let tgid = task.tgid;
@@ -554,7 +567,11 @@ impl<'a> Tracer<'a> {
 
         task.exec_generation += 1;
         task.exe_key = procfs::exe_key(pid);
-        task.cwd = procfs::cwd(pid);
+        // Keep the inherited directory when the /proc read races the exec;
+        // losing it would hash every subsequent relative path.
+        if let Some(cwd) = procfs::cwd(pid) {
+            task.cwd = Some(cwd);
+        }
         task.initial_stop = false;
         task.in_syscall = false;
         task.unsupported_abi = false;
@@ -736,11 +753,24 @@ impl<'a> Tracer<'a> {
             return;
         }
 
-        let redactor = &self.redactor;
-        let Some(task) = self.tasks.get(&pid) else {
+        let Some(cwd) = self.tasks.get(&pid).map(|task| task.cwd.clone()) else {
             return;
         };
-        let cwd = task.cwd.clone();
+        // A task first seen in a race may not have had its /proc metadata read.
+        // At syscall entry the tracee is stopped, so a live read is exact.
+        let cwd = match cwd {
+            Some(cwd) => Some(cwd),
+            None => {
+                let cwd = procfs::cwd(pid);
+                if let Some(cwd) = &cwd
+                    && let Some(task) = self.tasks.get_mut(&pid)
+                {
+                    task.cwd = Some(cwd.clone());
+                }
+                cwd
+            }
+        };
+        let redactor = &self.redactor;
         let start_ns = now_ns();
         let decoded = decode_entry(redactor, pid, cwd.as_deref(), syscall, args);
         if let Some(task) = self.tasks.get_mut(&pid) {
@@ -1094,7 +1124,23 @@ impl<'a> Tracer<'a> {
         }
     }
 
-    fn create_task(&mut self, tid: pid_t, tgid: i32, parent_id: Option<ProcId>) -> Task {
+    /// A freshly forked task shares its parent's directory. The /proc read can
+    /// race the child's setup, so prefer the already-tracked parent value.
+    fn inherited_cwd(&self, tid: pid_t) -> Option<PathBuf> {
+        let ppid = procfs::ppid_of(tid)?;
+        self.tasks
+            .iter()
+            .find(|(task_tid, task)| **task_tid == ppid || task.tgid == ppid)
+            .and_then(|(_, task)| task.cwd.clone())
+    }
+
+    fn create_task(
+        &mut self,
+        tid: pid_t,
+        tgid: i32,
+        parent_id: Option<ProcId>,
+        cwd: Option<PathBuf>,
+    ) -> Task {
         let proc_id = ProcId::new(format!("p-{}", self.next_proc));
         self.next_proc += 1;
         let task = Task {
@@ -1103,7 +1149,7 @@ impl<'a> Tracer<'a> {
             parent_id,
             exec_generation: 0,
             exe_key: procfs::exe_key(tid),
-            cwd: procfs::cwd(tid),
+            cwd: cwd.or_else(|| procfs::cwd(tid)),
             initial_stop: true,
             pending: None,
             in_syscall: false,

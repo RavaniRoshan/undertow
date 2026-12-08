@@ -47,6 +47,16 @@ pub fn cwd(tid: i32) -> Option<PathBuf> {
     fs::read_link(format!("/proc/{tid}/cwd")).ok()
 }
 
+pub fn ppid_of(tid: i32) -> Option<i32> {
+    let status = fs::read_to_string(format!("/proc/{tid}/status")).ok()?;
+    for line in status.lines() {
+        if let Some(rest) = line.strip_prefix("PPid:") {
+            return rest.trim().parse().ok();
+        }
+    }
+    None
+}
+
 /// Resolve an open file descriptor to a directory path, if it is a directory.
 pub fn fd_dir_path(tid: i32, fd: i32) -> Option<PathBuf> {
     if fd < 0 {

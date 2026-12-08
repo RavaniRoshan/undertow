@@ -96,6 +96,34 @@ fn findings_with_rule<'a>(report: &'a Value, rule: &str) -> Vec<&'a Value> {
         .collect()
 }
 
+/// Locate a binary from the `undertow-fixtures` package, building it when
+/// `cargo test` did not already produce a plain binary. `CARGO_BIN_EXE_*` is
+/// only defined for the package under test, so the path is derived and the
+/// fixture is built on demand.
+fn fixture_bin(name: &str) -> PathBuf {
+    let exe = std::env::current_exe().expect("test exe");
+    let target = exe
+        .parent()
+        .and_then(Path::parent)
+        .expect("target directory");
+    let path = target.join(name);
+    if !path.exists() {
+        let cargo = std::env::var_os("CARGO").unwrap_or_else(|| "cargo".into());
+        let status = Command::new(cargo)
+            .args(["build", "-p", "undertow-fixtures", "--bin", name])
+            .current_dir(env!("CARGO_MANIFEST_DIR"))
+            .status()
+            .expect("run cargo build for fixture");
+        assert!(status.success(), "could not build fixture binary {name}");
+    }
+    assert!(
+        path.exists(),
+        "fixture binary missing at {}",
+        path.display()
+    );
+    path
+}
+
 #[test]
 fn doctor_reports_capabilities_as_json() {
     let harness = Harness::new();
@@ -155,7 +183,12 @@ fn missing_file_is_reported_near_the_failure_and_filterable() {
                 .as_str()
                 .is_some_and(|title| title.contains("missing-config.toml"))
         })
-        .expect("finding names the missing file");
+        .unwrap_or_else(|| {
+            panic!(
+                "finding names the missing file; findings: {}",
+                serde_json::to_string_pretty(&report["findings"]).unwrap_or_default()
+            )
+        });
     assert_eq!(finding["severity"], "medium");
     assert_eq!(finding["confidence"], "inferred");
     assert!(!finding["evidence"].as_array().unwrap().is_empty());
@@ -337,17 +370,7 @@ fn list_reports_runs_newest_first() {
 #[test]
 fn non_leader_thread_exec_is_tracked() {
     let harness = Harness::new();
-    let exe = std::env::current_exe().expect("test exe");
-    let fixture = exe
-        .parent()
-        .and_then(Path::parent)
-        .expect("target directory")
-        .join("thread-exec");
-    assert!(
-        fixture.exists(),
-        "fixture binary missing at {}; cargo test builds workspace binaries",
-        fixture.display()
-    );
+    let fixture = fixture_bin("thread-exec");
     let report_path = harness.work().join("thread-report.json");
     let (output, report, _) = {
         let report_arg = report_path.to_string_lossy().into_owned();
