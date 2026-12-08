@@ -7,6 +7,9 @@ file and network syscalls with `ptrace`, stores the normalized evidence in a
 local SQLite database, and explains failures with deterministic rules. It is an
 observer, not an enforcement engine, sandbox or security audit product.
 
+The project page, with install steps and a real traced run, is at
+<https://ravaniroshan.github.io/undertow/>.
+
 ```sh
 undertow run --label broken -- ./fixtures/broken-build.sh
 undertow explain --last
