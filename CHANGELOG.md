@@ -41,7 +41,7 @@ First public release. Linux x86_64 only.
 - Fixture demo (`fixtures/broken-build.sh`, `good-build.sh`) and a deterministic
   workload binary for benchmarks.
 - Integration, property and unit tests; CI workflow for fmt, clippy, tests,
-  docs, release build, MSRV job, `cargo audit` and a smoke test.
+  doc tests, release build, advisory `cargo audit` and smoke tests.
 
 ### Known limitations
 
