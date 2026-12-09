@@ -5,42 +5,83 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Undertow: command-scoped syscall evidence for Linux builds</title>
 <meta name="description" content="Undertow traces every file, process and signal syscall a Linux command makes and reports failures with the event numbers behind each statement. Linux x86_64, version 0.1.0.">
-<meta name="theme-color" content="#0e1513">
+<meta name="theme-color" content="#faf8f6">
 <meta property="og:title" content="Undertow: see what the build did underneath">
 <meta property="og:description" content="Command-scoped syscall evidence for local Linux builds. Findings cite event numbers, never causes.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://ravaniroshan.github.io/undertow/">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%230e1513'/%3E%3Crect x='3' y='8' width='2' height='5' fill='%23e4ebe5'/%3E%3Crect x='7' y='4' width='2' height='9' fill='%23e4ebe5'/%3E%3Crect x='11' y='6' width='2' height='7' fill='%23a24a2b'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%231c1412'/%3E%3Crect x='3' y='8' width='2' height='5' fill='%23e3dad4'/%3E%3Crect x='7' y='4' width='2' height='9' fill='%23e3dad4'/%3E%3Crect x='11' y='6' width='2' height='7' fill='%23c52525'/%3E%3C/svg%3E">
 <style>
-  :root {
-    --ground: #edf0eb;
-    --surface: #e2e7e0;
-    --ink: #101614;
-    --ink-soft: #45524c;
-    --accent: #0d4a3b;
-    --accent-ink: #f1f6f1;
-    --night: #0e1513;
-    --night-surface: #17211e;
-    --night-ink: #e4ebe5;
-    --night-soft: #b5c4bb;
-    --file: #3d4d47;
-    --proc: #0d4a3b;
-    --sig: #a24a2b;
-    --fail: #a24a2b;
+  /* IBM Plex, self-hosted: the page makes no third-party requests. */
+  @font-face { font-family: "IBM Plex Sans"; font-style: normal; font-weight: 400; font-display: swap; src: url("fonts/ibm-plex-sans-400-latin.woff2") format("woff2"); }
+  @font-face { font-family: "IBM Plex Sans"; font-style: normal; font-weight: 500; font-display: swap; src: url("fonts/ibm-plex-sans-500-latin.woff2") format("woff2"); }
+  @font-face { font-family: "IBM Plex Sans"; font-style: normal; font-weight: 600; font-display: swap; src: url("fonts/ibm-plex-sans-600-latin.woff2") format("woff2"); }
+  @font-face { font-family: "IBM Plex Serif"; font-style: normal; font-weight: 400; font-display: swap; src: url("fonts/ibm-plex-serif-400-latin.woff2") format("woff2"); }
+  @font-face { font-family: "IBM Plex Serif"; font-style: normal; font-weight: 600; font-display: swap; src: url("fonts/ibm-plex-serif-600-latin.woff2") format("woff2"); }
+  /* taste-skill-ignore: the code face, used only inside pre/code and the interface fragment */
+  @font-face { font-family: "IBM Plex Mono"; font-style: normal; font-weight: 400; font-display: swap; src: url("fonts/ibm-plex-mono-400-latin.woff2") format("woff2"); }
+  /* taste-skill-ignore: the code face, used only inside pre/code and the interface fragment */
+  @font-face { font-family: "IBM Plex Mono"; font-style: normal; font-weight: 400; font-display: swap; src: url("fonts/ibm-plex-mono-400-symbols2.woff2") format("woff2"); unicode-range: U+2000-2001, U+2004-2008, U+200A, U+23B8-23BD, U+2500-259F; }
+  /* taste-skill-ignore: the code face, used only inside pre/code and the interface fragment */
+  @font-face { font-family: "IBM Plex Mono"; font-style: normal; font-weight: 500; font-display: swap; src: url("fonts/ibm-plex-mono-500-latin.woff2") format("woff2"); }
 
-    --display: clamp(2.5rem, 7.4vw, 6.75rem);
-    --head: clamp(1.75rem, 3.4vw, 2.875rem);
-    --lead: clamp(1.15rem, 1.02rem + 0.5vw, 1.45rem);
+  :root {
+    /* The colour system, as given. */
+    --background: oklch(0.9801 0.0034 67.7835);
+    --foreground: oklch(0.2006 0.0138 34.3909);
+    --card: oklch(1.0000 0 0);
+    --card-foreground: oklch(0.2006 0.0138 34.3909);
+    --primary: oklch(0.4732 0.1247 46.2007);
+    --primary-foreground: oklch(1.0000 0 0);
+    --secondary: oklch(0.9728 0.0118 51.3225);
+    --secondary-foreground: oklch(0.4040 0.0799 48.0849);
+    --muted: oklch(0.9508 0.0080 73.7429);
+    --muted-foreground: oklch(0.5525 0.0155 53.1670);
+    --accent: oklch(0.9097 0.0386 60.9712);
+    --accent-foreground: oklch(0.4040 0.0799 48.0849);
+    --destructive: oklch(0.5343 0.1951 26.9711);
+    --destructive-foreground: oklch(1.0000 0 0);
+    --border: oklch(0.8958 0.0130 63.9053);
+    --input: oklch(0.8958 0.0130 63.9053);
+    --ring: oklch(0.4732 0.1247 46.2007);
+    --chart-1: oklch(0.4732 0.1247 46.2007);
+    --chart-2: oklch(0.5553 0.1455 48.9975);
+    --chart-3: oklch(0.5534 0.1739 38.4022);
+    --chart-4: oklch(0.5538 0.1207 66.4416);
+    --chart-5: oklch(0.4762 0.1034 61.9071);
+    --radius: 0.5rem;
+    --font-sans: "IBM Plex Sans", "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
+    --font-serif: "IBM Plex Serif", "Georgia", ui-serif, serif;
+    --font-mono: "IBM Plex Mono", "Fira Code", ui-monospace, monospace; /* taste-skill-ignore: the code face */
+    --shadow-xl: 0 1px 3px 0px hsl(21.2903 75.6098% 8.0392% / 0.06), 0 8px 10px -1px hsl(21.2903 75.6098% 8.0392% / 0.06);
+    --tracking-normal: 0em;
+
+    /* The dark half of the system, for the window, the dark field and the footer. */
+    --night: oklch(0.1433 0.0059 41.0395);
+    --night-card: oklch(0.1809 0.0054 39.3496);
+    --night-raised: oklch(0.2067 0.0105 39.2828);
+    --night-ink: oklch(0.8939 0.0129 56.2350);
+    --night-muted: oklch(0.6868 0.0174 58.5164);
+    --night-line: oklch(0.2540 0.0141 57.5752);
+    --night-primary: oklch(0.7023 0.0794 64.6432);
+    --night-primary-ink: oklch(0.1775 0.0291 63.0999);
+    --night-accent: oklch(0.2466 0.0259 60.9919);
+    --night-destructive: oklch(0.6368 0.2078 25.3313);
+    --night-chart-1: oklch(0.7023 0.0794 64.6432);
+    --night-chart-2: oklch(0.6658 0.1574 58.3183);
+    --night-chart-3: oklch(0.6878 0.1331 35.7779);
+    --night-chart-4: oklch(0.7525 0.1103 67.8332);
+
+    --display: clamp(2.6rem, 5.6vw, 5.5rem);
+    --head: clamp(1.75rem, 3.2vw, 2.75rem);
+    --lead: clamp(1.1rem, 1rem + 0.45vw, 1.375rem);
     --body: clamp(1rem, 0.96rem + 0.2vw, 1.125rem);
     --small: 0.875rem;
     --code: 0.875rem;
 
-    --serif: Charter, "Bitstream Charter", "Sitka Text", Cambria, "Iowan Old Style", Georgia, serif;
-    --sans: system-ui, -apple-system, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
-
     --page: clamp(18px, 2.4vw, 36px);
     --gap: clamp(12px, 1.4vw, 24px);
-    --rhythm: clamp(72px, 8.5vh, 116px);
+    --rhythm: clamp(68px, 8vh, 108px);
     --ease: cubic-bezier(.16, .84, .3, 1);
   }
 
@@ -48,38 +89,33 @@
   html { -webkit-text-size-adjust: 100%; }
   body {
     margin: 0;
-    background: var(--ground);
-    color: var(--ink);
-    font-family: var(--sans);
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
     font-size: var(--body);
     line-height: 1.55;
     -webkit-font-smoothing: antialiased;
   }
-  ::selection { background: var(--accent); color: var(--accent-ink); }
+  ::selection { background: var(--primary); color: var(--primary-foreground); }
 
   h1, h2, h3 {
-    font-family: var(--serif);
+    font-family: var(--font-serif);
     font-weight: 600;
-    letter-spacing: -0.028em;
-    line-height: 0.98;
+    letter-spacing: -0.025em;
+    line-height: 1.02;
     text-wrap: balance;
     margin: 0;
   }
   p { margin: 0; max-width: 62ch; }
   a { color: inherit; }
   a:focus-visible, button:focus-visible, [tabindex]:focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--ring);
     outline-offset: 3px;
   }
   img, svg { max-width: 100%; }
 
   .wrap { padding-inline: var(--page); }
-  .grid {
-    display: grid;
-    grid-template-columns: repeat(12, 1fr);
-    column-gap: var(--gap);
-  }
-
+  .grid { display: grid; grid-template-columns: repeat(12, 1fr); column-gap: var(--gap); }
   .sr-only {
     position: absolute;
     width: 1px; height: 1px;
@@ -88,301 +124,455 @@
     clip-path: inset(50%);
     white-space: nowrap;
   }
-
   .skip {
     position: absolute;
     left: var(--page);
     top: -100px;
     z-index: 20;
-    background: var(--accent);
-    color: var(--accent-ink);
+    background: var(--primary);
+    color: var(--primary-foreground);
     padding: 12px 18px;
     text-decoration: none;
   }
   .skip:focus { top: 12px; }
 
   /* Masthead */
-  .masthead { padding-block: 22px; }
+  .masthead { padding-block: 20px; }
   .masthead-in {
     display: flex;
-    align-items: baseline;
+    align-items: center;
     justify-content: space-between;
     gap: 24px;
     flex-wrap: wrap;
   }
   .mark {
-    font-family: var(--serif);
-    font-size: 1.375rem;
+    font-family: var(--font-serif);
+    font-weight: 600;
+    font-size: 1.35rem;
     letter-spacing: -0.02em;
     text-decoration: none;
   }
   .masthead nav {
     display: flex;
-    gap: clamp(14px, 2vw, 30px);
+    gap: clamp(14px, 2vw, 28px);
     font-size: var(--small);
-    color: var(--ink-soft);
+    color: var(--muted-foreground);
   }
   .masthead nav a { text-decoration: none; }
-  .masthead nav a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 4px; }
+  .masthead nav a:hover { color: var(--foreground); text-decoration: underline; text-underline-offset: 4px; }
 
   /* Buttons */
   .btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-height: 52px;
-    padding: 0 24px;
-    background: var(--accent);
-    color: var(--accent-ink);
-    font-family: var(--sans);
+    min-height: 50px;
+    padding: 0 22px;
+    border-radius: calc(var(--radius) - 1px);
+    background: var(--primary);
+    color: var(--primary-foreground);
+    font-family: var(--font-sans);
     font-size: var(--body);
     font-weight: 500;
     text-decoration: none;
     transition: transform .18s var(--ease), background-color .18s var(--ease);
   }
-  .btn:hover { background: #0a3b2f; transform: translateY(-2px); }
+  .btn:hover { background: var(--secondary-foreground); transform: translateY(-2px); }
   .btn:active { transform: translateY(0); }
   .btn-sm { min-height: 40px; padding: 0 16px; font-size: var(--small); }
 
   .textlink {
     font-size: var(--body);
-    color: var(--ink);
+    color: var(--foreground);
     text-decoration: underline;
     text-decoration-thickness: 1.5px;
     text-underline-offset: 5px;
   }
-  .textlink:hover { color: var(--accent); }
+  .textlink:hover { color: var(--primary); }
 
   /* Hero */
-  .hero {
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-end;
-    min-height: calc(100svh - 74px);
-    padding-top: clamp(40px, 8vh, 96px);
-  }
-  .hero-grid { align-items: end; row-gap: clamp(32px, 5vh, 64px); }
+  .hero { padding-top: clamp(28px, 6vh, 68px); padding-bottom: clamp(36px, 6vh, 64px); }
+  .hero-top { align-items: end; row-gap: clamp(26px, 4vw, 40px); }
   .hero-copy { grid-column: 1 / span 7; }
-  .hero-copy h1 {
-    font-size: var(--display);
-    max-width: 15ch;
-  }
-  .hero-copy .lead {
-    margin-top: clamp(20px, 2.6vw, 34px);
+  .hero-copy h1 { font-size: var(--display); max-width: 16ch; }
+  .hero-side { grid-column: 9 / span 4; padding-bottom: 6px; }
+  .hero-side .lead {
     font-size: var(--lead);
     line-height: 1.42;
-    max-width: 46ch;
-    color: var(--ink);
+    max-width: 42ch;
+    color: var(--foreground);
   }
   .acts {
     display: flex;
     align-items: center;
-    gap: clamp(18px, 2.4vw, 32px);
-    margin-top: clamp(26px, 3.4vw, 42px);
+    gap: clamp(16px, 2vw, 26px);
+    margin-top: clamp(22px, 2.6vw, 32px);
     flex-wrap: wrap;
   }
-  .hero-run { grid-column: 9 / span 4; align-self: end; }
-  .hero-run figcaption {
+  .hero-note {
+    margin-top: 18px;
     font-size: var(--small);
-    color: var(--ink-soft);
-    margin-bottom: 10px;
+    color: var(--muted-foreground);
+    font-variant-numeric: tabular-nums;
   }
 
-  /* Terminal fragments */
-  .term { margin: 0; }
-  .term pre {
-    margin: 0;
-    padding: clamp(16px, 1.8vw, 22px) clamp(16px, 1.8vw, 24px);
-    background: var(--surface);
-    color: var(--ink);
-    font-size: var(--code);
-    line-height: 1.62;
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-    overflow: visible;
-  }
-  pre, code, kbd, samp {
-    font-family: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, "Liberation Mono", monospace;
-    font-variant-ligatures: none;
-  }
-  p code, dd code {
-    font-size: 0.94em;
-    background: var(--surface);
-    padding: 0.08em 0.32em;
-  }
-  .term .ok { color: var(--accent); }
-  .term .bad { color: var(--fail); }
-  .term .dim { color: var(--ink-soft); }
-  .night .term pre { background: var(--night-surface); color: var(--night-ink); }
-  .night .term .dim { color: var(--night-soft); }
-  .night .term .ok { color: #8fd4b4; }
-  .night .term .bad { color: #e08a68; }
-
-  /* The trace strip */
-  .trace {
-    margin-top: clamp(36px, 6vh, 72px);
+  /* The interface fragment: an inspector, cropped at its foot. */
+  .stage-wrap { margin: clamp(30px, 4vw, 52px) 0 0; container-type: inline-size; }
+  .stage-fig { margin: 0; }
+  .stage-bleed {
+    --stage-w: min(1100px, 100cqw);
+    position: relative;
     width: 100%;
+    height: calc(var(--stage-w) * 0.536);
+    overflow: hidden;
   }
-  .trace-head {
+  .stage-bleed[data-ui] .win {
+    position: absolute;
+    left: 50%;
+    top: 0;
+    transform: translateX(-50%);
+    display: grid;
+    grid-template-rows: 3.4em minmax(0, 1fr) 10.8em 2.5em 6.5em;
+    width: var(--stage-w);
+    height: calc(var(--stage-w) * 0.62);
+    border: 1px solid var(--night-line);
+    border-radius: calc(var(--radius) + 4px) calc(var(--radius) + 4px) 0 0;
+    background: var(--night-card);
+    color: var(--night-ink);
+    font-family: var(--font-sans);
+    font-size: clamp(10px, calc(var(--stage-w) * 0.01218), 13.4px);
+    line-height: 1.35;
+    box-shadow: var(--shadow-xl);
+    overflow: hidden;
+  }
+  .stage-bleed[data-ui] .win-bar {
+    display: flex;
+    align-items: center;
+    gap: 1.2em;
+    padding: 0 1.4em;
+    background: var(--night);
+    border-bottom: 1px solid var(--night-line);
+  }
+  .win-id { display: inline-flex; align-items: baseline; gap: .5em; font-size: 1.05em; }
+  .win-id b { font-weight: 500; color: var(--night-ink); }
+  .win-id span { color: var(--night-muted); }
+  .win-run { color: var(--night-muted); font-size: .92em; margin-left: auto; }
+  .win-tabs { display: flex; gap: .4em; font-size: .92em; color: var(--night-muted); }
+  .win-tabs span { padding: .38em .7em; border-radius: .4em; }
+  .win-tabs .on { background: var(--night-raised); color: var(--night-ink); }
+
+  .stage-bleed[data-ui] .win-body { display: grid; grid-template-columns: 36% minmax(0, 1fr); min-height: 0; min-width: 0; }
+  .stage-bleed[data-ui] .pane-detail,
+  .stage-bleed[data-ui] .pane-trace,
+  .stage-bleed[data-ui] .trace-head { min-width: 0; }
+  .stage-bleed[data-ui] .trace-read { flex: 1 1 auto; }
+  .stage-bleed[data-ui] .pane-find {
+    display: flex;
+    flex-direction: column;
+    padding: 1.3em 1.4em 1.1em;
+    border-right: 1px solid var(--night-line);
+    background: var(--night);
+    min-height: 0;
+  }
+  .pane-head {
     display: flex;
     justify-content: space-between;
     align-items: baseline;
-    gap: 18px;
-    flex-wrap: wrap;
-    margin-bottom: 12px;
+    gap: .8em;
+    font-size: .9em;
+    letter-spacing: .03em;
+    color: var(--night-muted);
+    margin-bottom: .9em;
   }
-  .readout {
-    font-size: var(--small);
-    font-variant-numeric: tabular-nums;
-    color: var(--ink);
+  .pane-head b { color: var(--night-ink); font-weight: 500; }
+  .finding {
+    padding: .85em .9em .9em;
+    border-radius: .45em;
+    margin-bottom: .55em;
+    background: var(--night-card);
   }
-  .readout b { font-weight: 600; }
-  .legend {
-    display: flex;
-    gap: 18px;
-    font-size: var(--small);
-    color: var(--ink-soft);
-    flex-wrap: wrap;
+  .stage-bleed[data-ui] .finding.is-on { background: var(--night-raised); box-shadow: inset 0 0 0 1px var(--night-line); }
+  .f-top { display: flex; align-items: baseline; gap: .6em; }
+  .sev {
+    display: inline-block;
+    padding: .16em .45em .2em;
+    border-radius: .3em;
+    font-size: .84em;
+    font-weight: 500;
+    letter-spacing: .02em;
+    line-height: 1.2;
   }
-  .legend span { display: inline-flex; align-items: center; gap: 7px; }
-  .swatch { width: 9px; height: 9px; display: inline-block; }
-  .swatch-file { background: var(--file); }
-  .swatch-proc { background: var(--proc); }
-  .swatch-sig { background: var(--sig); }
-  .swatch-fail { background: var(--fail); }
+  .sev-med { background: var(--night-chart-2); color: var(--night); }
+  .sev-low { background: var(--night-raised); color: var(--night-muted); }
+  .f-rule { font-size: .92em; color: var(--night-ink); }
+  .f-path { margin-top: .55em; font-size: .95em; color: var(--night-ink); overflow-wrap: anywhere; }
+  .f-meta { margin-top: .35em; font-size: .86em; color: var(--night-muted); }
+  .finding.filler { padding: 1em .9em; }
+  .bar { display: block; height: .42em; border-radius: .21em; background: var(--night-line); }
+  .bar + .bar { margin-top: .5em; }
+  .b60 { width: 60%; } .b45 { width: 45%; } .b70 { width: 70%; } .b52 { width: 52%; } .b38 { width: 38%; } .b64 { width: 64%; }
+  .pane-foot { margin-top: auto; font-size: .84em; color: var(--night-muted); padding-top: 1em; }
 
-  .plot {
+  .stage-bleed[data-ui] .pane-detail {
     position: relative;
-    height: clamp(132px, 24vh, 260px);
-    background: var(--surface);
+    display: flex;
+    flex-direction: column;
+    padding: 1.7em 1.9em 1.5em;
+    min-height: 0;
+  }
+  .det-top { display: flex; align-items: baseline; gap: .7em; }
+  .det-rule { font-size: 1.1em; color: var(--night-ink); }
+  .det-conf { font-size: .88em; color: var(--night-muted); }
+  .det-line { margin-top: 1em; font-size: .92em; color: var(--night-muted); }
+  .det-path { margin-top: .35em; font-size: 1.2em; color: var(--night-ink); overflow-wrap: anywhere; }
+  .det-ev { display: flex; align-items: center; gap: .5em; margin-top: 1em; flex-wrap: wrap; }
+  .ev-label { font-size: .86em; color: var(--night-muted); margin-right: .2em; }
+  .stage-bleed[data-ui] .ev-chip {
+    appearance: none;
+    border: 1px solid var(--night-line);
+    background: var(--night-card);
+    color: var(--night-ink);
+    border-radius: .35em;
+    padding: .22em .55em .26em;
+    font: inherit;
+    font-size: .92em;
+    line-height: 1.2;
+    cursor: pointer;
+    transition: background-color .15s ease, color .15s ease, border-color .15s ease;
+  }
+  .ev-chip:hover { border-color: var(--night-primary); }
+  .ev-chip.is-on { background: var(--night-primary); border-color: var(--night-primary); color: var(--night-primary-ink); }
+  .det-note { margin-top: 1em; font-size: .92em; color: var(--night-muted); max-width: 58ch; }
+  .det-note b { color: var(--night-ink); font-weight: 500; }
+  .det-why {
+    margin-top: auto;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: .35em 1em;
+    padding-top: 1.2em;
+    font-size: .88em;
+    color: var(--night-ink);
+  }
+  .why-k { color: var(--night-muted); }
+
+  .stage-bleed[data-ui] .pane-trace {
+    padding: .75em 1.5em .9em;
+    border-top: 1px solid var(--night-line);
+    background: var(--night);
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .trace-head { display: flex; align-items: baseline; gap: 1em; font-size: .92em; }
+  .trace-k { color: var(--night-ink); letter-spacing: .03em; }
+  .trace-meta { color: var(--night-muted); }
+  .trace-read { margin-left: auto; color: var(--night-primary); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .win.is-armed .trace-read { color: var(--night-muted); }
+  .trace-plot {
+    position: relative;
+    flex: 1;
+    min-height: 3.6em;
+    margin-top: .55em;
+    background: var(--night-card);
+    border-radius: .35em;
     cursor: crosshair;
     touch-action: pan-y;
   }
-  .plot svg { display: block; width: 100%; height: 100%; }
-  .plot .tick { transform-box: fill-box; transform-origin: 50% 100%; }
-  .plot .tick { transform: scaleY(.04); transition: transform .7s var(--ease); }
-  .plot.is-in .tick { transform: scaleY(1); }
-  .plot .marker { opacity: 0; transition: opacity .2s linear; }
-  .plot.is-active .marker { opacity: 1; }
-  .trace-foot {
-    margin-top: 12px;
-    font-size: var(--small);
-    color: var(--ink-soft);
-    max-width: 78ch;
+  .trace-plot svg { display: block; width: 100%; height: 100%; }
+  .trace-plot .tick { transform-box: fill-box; transform-origin: 50% 100%; transform: scaleY(.04); transition: transform .7s var(--ease); }
+  .trace-plot.is-in .tick { transform: scaleY(1); }
+  .trace-plot .tick.is-current { opacity: 1 !important; }
+  .trace-plot .marker { opacity: .95; }
+  .trace-plot .tick-lead { opacity: .22; }
+  .trace-plot .marker, .trace-plot .tick-lead { transition: opacity .2s linear; }
+  .win.is-armed .trace-plot .marker, .win.is-armed .trace-plot .tick-lead { opacity: 0; }
+  .win.is-linked .trace-plot .marker { animation: marker-in .3s var(--ease) both; }
+  .win.is-linked .trace-plot .tick-lead { animation: band-in .3s var(--ease) both; }
+  @keyframes marker-in { from { opacity: 0; } to { opacity: .95; } }
+  @keyframes band-in { from { opacity: 0; } to { opacity: .22; } }
+  .trace-axis { display: flex; justify-content: space-between; margin-top: .35em; font-size: .82em; color: var(--night-muted); }
+
+  .stage-bleed[data-ui] .win-status {
+    display: flex;
+    align-items: flex-start;
+    gap: 1.4em;
+    padding: .45em 1.5em 0;
+    border-top: 1px solid var(--night-line);
+    background: var(--night);
+    font-size: .88em;
+    color: var(--night-muted);
+    white-space: nowrap;
   }
+  .win-status .st-hint { margin-left: auto; color: var(--night-primary); }
+  .stage-bleed[data-ui] .win-foot {
+    display: grid;
+    gap: .65em;
+    padding: 1em 1.5em;
+    background: var(--night);
+    border-top: 1px solid var(--night-line);
+  }
+  .win-foot .bar { height: .5em; }
+
+  /* The cursor: the kit's solid arrow, one press, then rest. */
+  .stage-bleed[data-ui] .cursor {
+    position: absolute;
+    left: 43%;
+    top: 26%;
+    width: 1.7em;
+    height: 1.7em;
+    z-index: 6;
+    pointer-events: none;
+    opacity: 1;
+    transition: opacity .25s ease, transform .9s var(--ease);
+  }
+  .win.is-armed .cursor { opacity: 0; transform: translate(-8em, 9em); }
+  .win.is-armed.is-moving .cursor { opacity: 1; transform: translate(0, 0); }
+  .win.is-resting .cursor { opacity: 0; }
+  .cursor svg { display: block; width: 100%; height: 100%; transition: transform .08s ease-out; transform-origin: 4px 3px; }
+  .win.is-pressing .cursor svg { transform: scale(.88); }
+  .cursor path { fill: var(--night-ink); stroke: var(--night); stroke-width: 2.4; stroke-linejoin: round; }
+  .stage-bleed[data-ui] .press {
+    position: absolute;
+    left: 0; top: 0;
+    width: 1.5em; height: 1.5em;
+    margin: -.1em 0 0 -.1em;
+    border-radius: 50%;
+    border: 1px solid var(--night-primary);
+    opacity: 0;
+    transform: scale(.4);
+  }
+  .win.is-pressing .press { animation: press-ring .5s ease-out both; }
+  @keyframes press-ring { 0% { opacity: .65; transform: scale(.4); } 100% { opacity: 0; transform: scale(1.5); } }
+
+  .stage-cap {
+    margin-top: 14px;
+    font-size: var(--small);
+    color: var(--muted-foreground);
+    max-width: 86ch;
+  }
+  .stage-cap code { font-size: .94em; background: var(--muted); padding: .08em .32em; border-radius: .25em; }
 
   /* Sections */
   section { padding-block: var(--rhythm); }
-  h2 {
-    font-size: var(--head);
-    max-width: 20ch;
-  }
-  .section-note {
-    margin-top: 22px;
-    color: var(--ink-soft);
-    max-width: 44ch;
-  }
+  .hero { padding-bottom: 0; }
+  .hero + section { padding-top: var(--rhythm); }
+  h2 { font-size: var(--head); max-width: 22ch; }
+  .section-note { margin-top: 20px; color: var(--muted-foreground); max-width: 46ch; }
 
-  .report-grid { margin-top: clamp(36px, 4vw, 60px); row-gap: 48px; }
+  .report-grid { margin-top: clamp(32px, 4vw, 56px); row-gap: 44px; }
   .report-text { grid-column: 1 / span 4; }
   .report-figs { grid-column: 6 / span 7; }
-  .report-figs .term + .term { margin-top: 24px; }
+  .report-figs .term + .term { margin-top: 22px; }
   .facts {
-    margin: 32px 0 0;
+    margin: 28px 0 0;
     font-size: var(--small);
     display: grid;
     grid-template-columns: auto 1fr;
     gap: 8px 18px;
-    color: var(--ink-soft);
+    color: var(--muted-foreground);
   }
-  .facts dt { color: var(--ink-soft); }
-  .facts dd { margin: 0; color: var(--ink); font-variant-numeric: tabular-nums; }
-
+  .facts dd { margin: 0; color: var(--foreground); font-variant-numeric: tabular-nums; }
   .pull {
-    margin-top: clamp(36px, 4vw, 60px);
-    font-family: var(--serif);
+    margin-top: clamp(30px, 4vw, 48px);
+    font-family: var(--font-serif);
     font-size: 1.5rem;
     line-height: 1.22;
     letter-spacing: -0.018em;
     max-width: 24ch;
   }
 
-  /* Night field */
-  .night {
-    background: var(--night);
-    color: var(--night-ink);
+  /* Terminal fragments */
+  .term { margin: 0; }
+  .term pre {
+    margin: 0;
+    padding: clamp(15px, 1.7vw, 21px) clamp(16px, 1.8vw, 23px);
+    background: var(--muted);
+    color: var(--foreground);
+    font-size: var(--code);
+    line-height: 1.62;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    border-radius: var(--radius);
   }
-  .night h2, .night h3 { color: var(--night-ink); }
-  .night .section-note, .night p { color: var(--night-soft); }
-  .night .textlink { color: var(--night-ink); }
-  .night .textlink:hover { color: #8fd4b4; }
+  .term figcaption { margin-top: 9px; font-size: var(--small); color: var(--muted-foreground); }
+  pre, code, kbd, samp {
+    font-family: "IBM Plex Mono", "Fira Code", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-variant-ligatures: none;
+  }
+  p code, dd code, .stage-cap code {
+    font-size: inherit;
+    background: var(--muted);
+    padding: .08em .32em;
+    border-radius: .25em;
+  }
+  .stage-cap code { color: var(--foreground); }
+  .stage-bleed[data-ui] code { color: inherit; background: none; padding: 0; }
+  .stage-bleed[data-ui] .ev-chip code { font-size: .95em; }
+  .term .ok { color: var(--primary); }
+  .term .bad { color: var(--destructive); }
+  .term .dim { color: var(--muted-foreground); }
 
-  .stage {
+  /* Dark field */
+  .night { background: var(--night); color: var(--night-ink); }
+  .night h2, .night h3 { color: var(--night-ink); }
+  .night .section-note, .night p { color: var(--night-muted); }
+  .night .textlink { color: var(--night-ink); }
+  .night .textlink:hover { color: var(--night-primary); }
+  .night .term pre { background: var(--night-card); color: var(--night-ink); }
+  .night .term .dim { color: var(--night-muted); }
+  .night .term .ok { color: var(--night-primary); }
+  .night .term .bad { color: var(--night-destructive); }
+  .night .term figcaption { color: var(--night-muted); }
+
+  .steps {
     display: grid;
     grid-template-columns: repeat(12, 1fr);
     column-gap: var(--gap);
     row-gap: 26px;
     align-items: start;
-    margin-top: clamp(56px, 7vw, 96px);
+    margin-top: clamp(44px, 6vw, 78px);
   }
-  .stage-copy { grid-column: 1 / span 4; }
-  .stage-fig { grid-column: 6 / span 7; }
-  .stage.flip .stage-copy { grid-column: 8 / span 5; }
-  .stage.flip .stage-fig { grid-column: 1 / span 7; grid-row: 1; }
-  .stage h3 {
-    font-size: clamp(1.6rem, 2.4vw, 2.1rem);
-    margin-bottom: 14px;
-  }
-  .stage p { max-width: 40ch; }
-  .stage .term figcaption { margin-top: 10px; color: var(--night-soft); font-size: var(--small); }
+  .step-copy { grid-column: 1 / span 4; }
+  .step-fig { grid-column: 6 / span 7; }
+  .steps.flip .step-copy { grid-column: 8 / span 5; }
+  .steps.flip .step-fig { grid-column: 1 / span 7; grid-row: 1; }
+  .steps h3 { font-size: clamp(1.55rem, 2.3vw, 2rem); margin-bottom: 12px; }
+  .steps p { max-width: 40ch; }
+  .steps .term + .term { margin-top: 20px; }
 
   /* Statement and commands */
   .statement {
-    font-family: var(--serif);
+    font-family: var(--font-serif);
     font-weight: 500;
-    font-size: clamp(1.5rem, 3.1vw, 2.25rem);
+    font-size: clamp(1.45rem, 3vw, 2rem);
     line-height: 1.2;
     letter-spacing: -0.02em;
     max-width: 30ch;
   }
   .commands {
-    margin: clamp(40px, 5vw, 72px) 0 0;
+    margin: clamp(36px, 5vw, 64px) 0 0;
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: clamp(24px, 4vw, 64px);
+    column-gap: clamp(24px, 4vw, 60px);
     row-gap: 0;
   }
-  .cmd {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 4px;
-    padding-block: 18px;
-    align-content: start;
-  }
+  .cmd { display: grid; gap: 4px; padding-block: 17px; align-content: start; }
   .cmd dt { margin: 0; }
-  .cmd dd {
-    margin: 0;
-    font-size: var(--small);
-    color: var(--ink-soft);
-    max-width: 46ch;
-  }
-  .cmd code {
-    font-size: var(--code);
-    background: none;
-    padding: 0;
-    color: var(--ink);
-  }
+  .cmd dd { margin: 0; font-size: var(--small); color: var(--muted-foreground); max-width: 46ch; }
+  .cmd code { font-size: var(--code); background: none; padding: 0; color: var(--foreground); }
+  .section-note code { font-size: .94em; background: var(--muted); padding: .08em .32em; border-radius: .25em; }
 
   /* Limits */
-  .limits-grid { margin-top: clamp(32px, 4vw, 52px); row-gap: 40px; }
-  .limits-head { grid-column: 1 / span 4; position: sticky; top: 96px; align-self: start; }
+  .limits-grid { margin-top: clamp(28px, 4vw, 48px); row-gap: 36px; }
+  .limits-head { grid-column: 1 / span 4; position: sticky; top: 84px; align-self: start; }
   .limits-list { grid-column: 5 / span 8; display: grid; gap: 8px; }
   .limits-list details {
-    background: var(--surface);
-    padding: 0 24px;
-    transition: background-color .2s var(--ease);
+    background: var(--muted);
+    border-radius: var(--radius);
+    padding: 0 22px;
+    transition: background-color .2s var(--ease), color .2s var(--ease);
   }
-  .limits-list details[open] { background: var(--accent); color: var(--accent-ink); }
+  .limits-list details[open] { background: var(--primary); color: var(--primary-foreground); }
   .limits-list summary {
     list-style: none;
     cursor: pointer;
@@ -390,18 +580,13 @@
     justify-content: space-between;
     align-items: center;
     gap: 18px;
-    min-height: 72px;
-    font-size: 1.125rem;
+    min-height: 68px;
+    font-size: 1.0625rem;
     font-weight: 500;
   }
   .limits-list summary::-webkit-details-marker { display: none; }
-  .limits-list summary:focus-visible { outline-color: var(--accent-ink); outline-offset: -4px; }
-  .limits-list summary .sign {
-    position: relative;
-    flex: 0 0 18px;
-    width: 18px;
-    height: 18px;
-  }
+  .limits-list summary:focus-visible { outline-color: var(--primary-foreground); outline-offset: -4px; }
+  .limits-list summary .sign { position: relative; flex: 0 0 16px; width: 16px; height: 16px; }
   .limits-list summary .sign::before,
   .limits-list summary .sign::after {
     content: "";
@@ -409,51 +594,48 @@
     background: currentColor;
     transition: transform .22s var(--ease);
   }
-  .limits-list summary .sign::before { left: 0; right: 0; top: 7px; height: 3px; }
-  .limits-list summary .sign::after { top: 0; bottom: 0; left: 7px; width: 3px; }
+  .limits-list summary .sign::before { left: 0; right: 0; top: 6px; height: 2px; }
+  .limits-list summary .sign::after { top: 0; bottom: 0; left: 6px; width: 2px; }
   .limits-list details[open] .sign::after { transform: rotate(90deg); opacity: 0; }
-  .limits-list details p {
-    padding-bottom: 24px;
-    font-size: var(--body);
-    max-width: 52ch;
-  }
+  .limits-list details p { padding-bottom: 22px; font-size: var(--body); max-width: 54ch; }
   .limits-list details p + p { padding-top: 0; margin-top: -8px; }
   .limits-list details a { color: inherit; }
+  .limits-list details code { background: oklch(1 0 0 / .14); padding: .06em .3em; border-radius: .25em; }
 
   /* Install */
-  .install { background: var(--accent); color: var(--accent-ink); }
-  .install h2 { color: var(--accent-ink); font-size: clamp(2.2rem, 6.4vw, 5.5rem); max-width: 9ch; }
-  .install-grid { row-gap: 48px; align-items: end; }
+  .install { background: var(--primary); color: var(--primary-foreground); }
+  .install h2 { color: var(--primary-foreground); font-size: clamp(2.1rem, 4.6vw, 4rem); max-width: 11ch; }
+  .install-grid { row-gap: 44px; align-items: end; }
   .install-copy { grid-column: 1 / span 4; }
-  .install-copy p { margin-top: 26px; max-width: 38ch; font-size: var(--body); }
-  .install-copy .acts { margin-top: 30px; }
-  .install-copy .btn { background: var(--accent-ink); color: var(--accent); }
-  .install-copy .btn:hover { background: #dfe9df; }
-  .install-copy .textlink { color: var(--accent-ink); }
+  .install-copy p { margin-top: 22px; max-width: 38ch; font-size: var(--body); }
+  .install-copy .acts { margin-top: 26px; }
+  .install-copy .btn { background: var(--primary-foreground); color: var(--primary); }
+  .install-copy .btn:hover { background: var(--accent); color: var(--accent-foreground); }
+  .install-copy .textlink { color: var(--primary-foreground); }
   .install-fig { grid-column: 6 / span 7; }
-  .install p code { background: #0a3a2f; color: #eaf3ea; }
-  .install .term pre { background: #0a3a2f; color: #eaf3ea; }
-  .install .term figcaption { color: #cfe2d3; font-size: var(--small); margin-top: 10px; }
+  .install .term pre { background: var(--foreground); color: var(--background); }
+  .install .term figcaption { color: oklch(1 0 0 / .78); }
+  .install code { background: oklch(0 0 0 / .18); }
 
   /* Footer */
   footer {
     background: var(--night);
     color: var(--night-ink);
-    padding-top: clamp(64px, 8vw, 110px);
+    padding-top: clamp(56px, 8vw, 100px);
     overflow: hidden;
   }
   .foot-links {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 28px;
+    gap: 26px;
     font-size: var(--small);
   }
   .foot-links h3 {
-    font-family: var(--sans);
+    font-family: var(--font-sans);
     font-size: var(--small);
     font-weight: 600;
     letter-spacing: 0;
-    color: var(--night-soft);
+    color: var(--night-muted);
     margin-bottom: 12px;
   }
   .foot-links ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
@@ -461,12 +643,12 @@
   .foot-links a:hover { text-decoration: underline; text-underline-offset: 4px; }
   .foot-mark {
     display: block;
-    font-family: var(--serif);
+    font-family: var(--font-serif);
     font-weight: 600;
-    font-size: clamp(4.5rem, 21vw, 20rem);
+    font-size: clamp(4.2rem, 20vw, 19rem);
     line-height: 0.8;
     letter-spacing: -0.04em;
-    margin-top: clamp(48px, 7vw, 96px);
+    margin-top: clamp(44px, 7vw, 90px);
     margin-bottom: 0;
     padding-inline: var(--page);
     color: var(--night-ink);
@@ -481,54 +663,86 @@
     padding-top: 14px;
     padding-bottom: 28px;
     font-size: var(--small);
-    color: var(--night-soft);
+    color: var(--night-muted);
   }
 
   /* Reveal */
   html.js .reveal {
     opacity: 0;
-    transform: translateY(22px);
+    transform: translateY(20px);
     transition: opacity .6s var(--ease), transform .6s var(--ease);
   }
   html.js .reveal.in { opacity: 1; transform: none; }
   html.js .reveal:nth-child(2) { transition-delay: .07s; }
   html.js .reveal:nth-child(3) { transition-delay: .14s; }
 
+  @media (max-width: 1000px) {
+    .win-run { display: none; }
+  }
+
   @media (max-width: 900px) {
-    .hero-copy { grid-column: 1 / span 12; }
-    .hero-run { grid-column: 1 / span 12; }
+    .hero-copy, .hero-side { grid-column: 1 / span 12; }
+    .hero-side { margin-top: 8px; }
     .report-text, .report-figs, .limits-head, .limits-list, .install-copy, .install-fig { grid-column: 1 / span 12; }
-    .stage-copy, .stage-fig { grid-column: 1 / span 12; }
-    .stage.flip .stage-copy, .stage.flip .stage-fig { grid-column: 1 / span 12; grid-row: auto; }
+    .step-copy, .step-fig { grid-column: 1 / span 12; }
+    .steps.flip .step-copy, .steps.flip .step-fig { grid-column: 1 / span 12; grid-row: auto; }
     .limits-head { position: static; }
-    .limits-list { grid-column: 1 / span 12; }
-    .foot-links { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 32px; }
+    .foot-links { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 28px; }
+  }
+
+  @media (max-width: 820px) {
+    .stage-bleed { height: auto; }
+    .stage-bleed[data-ui] .win {
+      position: relative;
+      left: auto;
+      transform: none;
+      width: 100%;
+      height: auto;
+      grid-template-rows: 3.2em auto 9.4em 2.4em;
+      font-size: 12px;
+      border-radius: calc(var(--radius) + 4px);
+    }
+    .stage-bleed[data-ui] .win-bar { padding: 0 1.1em; }
+    .win-tabs span:not(.on) { display: none; }
+    .stage-bleed[data-ui] .win-body { grid-template-columns: 1fr; }
+    .stage-bleed[data-ui] .pane-find,
+    .stage-bleed[data-ui] .win-foot { display: none; }
+    .stage-bleed[data-ui] .pane-detail { padding: 1.6em 1.4em 1.3em; min-height: 19em; }
+    .det-why { padding-top: 1em; }
+    .stage-bleed[data-ui] .pane-trace { padding: .7em 1.1em .8em; }
+    .stage-bleed[data-ui] .win-status { padding: .5em 1.1em 0; gap: .8em; white-space: normal; }
+    .win-status .st-mid { display: none; }
+    .win-status span:first-child { display: none; }
+    .win-status .st-hint { margin-left: 0; }
+    .stage-bleed[data-ui] .cursor { left: 7.8em; top: 9em; }
+    .trace-read { min-width: 0; }
   }
 
   @media (max-width: 700px) {
     .masthead nav { display: none; }
-    .hero { min-height: auto; padding-top: 30px; }
-    .hero-copy h1 { font-size: clamp(2.15rem, 9.2vw, 3.3rem); max-width: none; }
-    .hero-copy .lead { font-size: 1.0625rem; }
-    .acts { align-items: stretch; flex-direction: column; gap: 18px; }
+    .hero { padding-top: 24px; }
+    .hero-copy h1 { font-size: clamp(2.25rem, 8.8vw, 3.1rem); max-width: none; }
+    .hero-side .lead { font-size: 1.0625rem; }
+    .acts { align-items: stretch; flex-direction: column; gap: 16px; }
     .btn { width: 100%; }
     .masthead .btn { width: auto; }
-    .hero-run { margin-top: 8px; }
     .commands { grid-template-columns: 1fr; }
-    .cmd { padding-block: 16px; }
-    .limits-list details { padding: 0 18px; }
-    .limits-list summary { min-height: 64px; font-size: 1rem; }
-    .foot-mark { font-size: 24vw; }
-    .legend { gap: 12px; }
+    .limits-list details { padding: 0 17px; }
+    .limits-list summary { min-height: 62px; font-size: 1rem; }
+    .trace-meta { display: none; }
+    .trace-read { font-size: .9em; }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .reveal, .plot .tick, .btn, .limits-list details, .limits-list summary .sign::before, .limits-list summary .sign::after {
+    .reveal, .trace-plot .tick, .btn, .limits-list details, .limits-list summary .sign::before, .limits-list summary .sign::after,
+    .cursor, .ev-chip {
       transition-duration: .001s !important;
       transition-delay: 0s !important;
     }
-    .plot .tick { transform: none; }
+    .trace-plot .tick { transform: none; }
     .reveal { opacity: 1; transform: none; }
+    .cursor { display: none; }
+    .press { animation: none !important; }
   }
 </style>
 </head>
@@ -552,43 +766,115 @@
 <main id="main">
 
   <section class="hero" id="top">
-    <div class="wrap hero-grid grid">
+    <div class="wrap hero-top grid">
       <div class="hero-copy">
         <h1>See what the build did underneath.</h1>
+      </div>
+      <div class="hero-side">
         <p class="lead">Undertow runs your command under ptrace, records the file, process and signal syscalls it makes, and reports what failed with the event numbers behind every statement.</p>
         <div class="acts">
           <a class="btn" href="https://github.com/RavaniRoshan/undertow/releases/download/v0.1.0/undertow-v0.1.0-linux-x86_64.tar.gz">Download 0.1.0 for Linux</a>
           <a class="textlink" href="https://github.com/RavaniRoshan/undertow#build-and-install">Build from source</a>
         </div>
+        <p class="hero-note">Linux x86_64 · 0.1.0 · MIT OR Apache-2.0</p>
       </div>
-      <figure class="hero-run term" data-ui>
-        <figcaption>Process tree, one real run</figcaption>
-        <pre><code>dash [p-1] exit 2
-├─ dash [p-2]
-│  └─ dirname [p-3]
-├─ cat [p-4]
-└─ cat [p-5] exit 1</code></pre>
-      </figure>
     </div>
 
-    <div class="trace">
-      <div class="wrap trace-head">
-        <p class="readout" id="readout" aria-live="polite">event <b>#204</b>, file.stat, failed, 68.6 ms</p>
-        <p class="legend">
-          <span><i class="swatch swatch-file"></i>file</span>
-          <span><i class="swatch swatch-proc"></i>process</span>
-          <span><i class="swatch swatch-sig"></i>signal</span>
-          <span><i class="swatch swatch-fail"></i>failed call</span>
-        </p>
-      </div>
-      <div class="plot" id="plot" tabindex="0" role="group" aria-label="Syscall trace of the demo run: 270 events over 88 milliseconds, 98 of them failed. Move the pointer or press arrow keys to read an event.">
-        <svg id="strip" viewBox="0 0 270 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-          <rect class="marker" id="marker" x="203" y="0" width="2" height="100" fill="var(--accent)"></rect>
-        </svg>
-      </div>
-      <div class="wrap trace-foot">
-        <p>270 events in 88 ms of traced time, 98 failed calls, 4 findings, 5 tasks. Ticks are taller where a call failed and coloured by syscall class. The run is <code>fixtures/broken-build.sh</code> on the recorded host; numbers on your machine will differ.</p>
-      </div>
+    <div class="wrap">
+      <figure class="stage-wrap">
+        <div class="stage-fig">
+          <div class="stage-bleed" data-ui>
+            <div class="win" id="win">
+              <div class="win-bar">
+                <span class="win-id"><b>undertow</b> <span>inspect</span></span>
+                <span class="win-run">run <code>r-1796757212301-a54026bd</code></span>
+                <span class="win-tabs"><span class="on">findings 4</span><span>events 270</span><span>tree 5</span></span>
+              </div>
+
+              <div class="win-body">
+                <aside class="pane-find" aria-label="Findings in the demo run">
+                  <div class="pane-head"><span><b>FINDINGS</b> 4</span><span>2 medium · 2 low</span></div>
+
+                  <div class="finding is-on">
+                    <div class="f-top"><span class="sev sev-med">MEDIUM</span><span class="f-rule"><code>R-MISSING-FILE</code></span></div>
+                    <div class="f-path"><code>fixtures/missing-config.toml</code></div>
+                    <div class="f-meta">process p-1 · #204, #270</div>
+                  </div>
+
+                  <div class="finding">
+                    <div class="f-top"><span class="sev sev-low">LOW</span><span class="f-rule"><code>R-MISSING-FILE</code></span></div>
+                    <div class="f-path"><code>ext:4b4e6e13a20a7cc6</code></div>
+                    <div class="f-meta">process p-1 · #144, #270</div>
+                  </div>
+
+                  <div class="finding filler" aria-hidden="true">
+                    <span class="bar b60"></span><span class="bar b45"></span><span class="bar b38"></span>
+                  </div>
+                  <div class="finding filler" aria-hidden="true">
+                    <span class="bar b52"></span><span class="bar b70"></span><span class="bar b45"></span>
+                  </div>
+
+                  <div class="pane-foot">severity is a reading aid, not a verdict</div>
+                </aside>
+
+                <div class="pane-detail" aria-label="Evidence for the selected finding">
+                  <div class="det-top">
+                    <span class="sev sev-med">MEDIUM</span>
+                    <span class="det-rule"><code>R-MISSING-FILE</code></span>
+                    <span class="det-conf">inferred</span>
+                  </div>
+                  <div class="det-line">Missing file near failed exit</div>
+                  <div class="det-path"><code>fixtures/missing-config.toml</code></div>
+                  <div class="det-ev">
+                    <span class="ev-label">evidence</span>
+                    <button class="ev-chip is-on" type="button" data-seq="204" aria-label="Show event 204 in the trace"><code>#204</code></button>
+                    <button class="ev-chip" type="button" data-seq="270" aria-label="Show event 270 in the trace"><code>#270</code></button>
+                  </div>
+                  <p class="det-note">p-1 attempted this path and received <b>ENOENT</b> before a failed exit. A candidate, not proof that the file caused the failure.</p>
+                  <div class="det-why">
+                    <span class="why-k">rule</span><span><code>file.stat</code> failed near <code>process.exit</code></span>
+                    <span class="why-k">scope</span><span><code>workspace_relative</code></span>
+                    <span class="why-k">coverage</span><span><code>observed</code></span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="pane-trace">
+                <div class="trace-head">
+                  <span class="trace-k">TRACE</span>
+                  <span class="trace-meta">270 events · 88 ms</span>
+                  <code class="trace-read" id="readout" aria-live="polite">event #204 · file.stat · failed · 68.6 ms</code>
+                </div>
+                <div class="trace-plot" id="plot" tabindex="0" role="group" aria-label="Syscall trace of the demo run: 270 events over 88 milliseconds, 98 of them failed. Move the pointer or press arrow keys to read an event.">
+                  <svg id="strip" viewBox="0 0 270 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+                    <g id="ticks"></g>
+                    <rect class="tick-lead" x="202.4" y="0" width="2.4" height="100" fill="var(--night-destructive)"></rect>
+                    <rect class="marker" id="marker" x="203.1" y="0" width="1.2" height="100" fill="var(--night-ink)"></rect>
+                  </svg>
+                </div>
+                <div class="trace-axis"><span>0 ms</span><span>270 events</span><span>88 ms</span></div>
+              </div>
+
+              <div class="win-status">
+                <span>run <code>r-1796757212301-a54026bd</code></span>
+                <span class="st-mid">complete · exit 2 · 0 dropped · 0 gaps</span>
+                <span class="st-hint">click a citation or move through the trace</span>
+              </div>
+
+              <div class="win-foot" aria-hidden="true">
+                <span class="bar b64"></span>
+                <span class="bar b38"></span>
+              </div>
+
+              <div class="cursor" aria-hidden="true">
+                <svg viewBox="0 0 22 22" focusable="false"><path d="M4 3 18.5 9.6 11.8 11.8 9.6 18.5Z"></path></svg>
+                <span class="press"></span>
+              </div>
+            </div>
+          </div>
+          <figcaption class="stage-cap">One real run of <code>fixtures/broken-build.sh</code>: 270 events in 88 ms, 98 failed calls, 4 findings. The selected finding cites #204; click a citation or move through the trace to read an event. Numbers on your machine will differ.</figcaption>
+        </div>
+      </figure>
     </div>
   </section>
 
@@ -653,12 +939,12 @@ LOW [inferred] R-MISSING-FILE
       <h2 class="reveal">Under the surface.</h2>
       <p class="section-note reveal">One run, three steps, no inference engine. Everything shown here is copied from a real run of the demo fixture.</p>
 
-      <div class="stage">
-        <div class="stage-copy reveal">
+      <div class="steps">
+        <div class="step-copy reveal">
           <h3>Launch</h3>
           <p>Undertow forks your command and attaches with ptrace. The child keeps its own stdout, stderr and exit status, so the 2 you see is the build's own code coming back unchanged.</p>
         </div>
-        <figure class="stage-fig term reveal" data-ui>
+        <figure class="step-fig term reveal" data-ui>
           <figcaption class="sr-only">Run output</figcaption>
           <pre><code>build-helper: required config missing: fixtures/missing-config.toml
 <span class="ok">UNDERTOW / broken    EXIT 2 | COMPLETE</span>
@@ -666,12 +952,12 @@ run r-1796757212301-a54026bd | capture workspace | 94 ms | events 270 (dropped 0
         </figure>
       </div>
 
-      <div class="stage flip">
-        <div class="stage-copy reveal">
+      <div class="steps flip">
+        <div class="step-copy reveal">
           <h3>Record</h3>
           <p>A curated set of syscalls is normalized into ordered events: process exec and exit, file open, close, stat and dup, directory changes, signals. Every event keeps its sequence number and pid.</p>
         </div>
-        <figure class="stage-fig term reveal" data-ui>
+        <figure class="step-fig term reveal" data-ui>
           <figcaption class="sr-only">Event counters</figcaption>
           <pre><code><span class="dim">EVENT COUNTERS</span>
 events.total             270
@@ -689,12 +975,12 @@ dir.change                 1</code></pre>
         </figure>
       </div>
 
-      <div class="stage">
-        <div class="stage-copy reveal">
+      <div class="steps">
+        <div class="step-copy reveal">
           <h3>Report</h3>
           <p>Rules match event patterns, and each finding links to the numbers that produced it. Comparing two runs is a deterministic diff of processes, paths and outcomes.</p>
         </div>
-        <figure class="stage-fig term reveal" data-ui>
+        <figure class="step-fig term reveal" data-ui>
           <figcaption class="sr-only">Compare output</figcaption>
           <pre><code><span class="dim">COMPARE r-1796757212301-a54026bd -&gt; r-1796757275842-c244e8b2</span>
 ADDED PROCESSES  0
@@ -862,16 +1148,20 @@ undertow doctor</code></pre>
     i: "dir.change", j: "trace.signal"
   };
   var CLASS = { a: "proc", b: "proc", c: "proc", d: "proc", e: "file", f: "file", g: "file", h: "file", i: "file", j: "sig" };
+  var TONE = { proc: "var(--night-chart-1)", file: "var(--night-chart-4)", sig: "var(--night-chart-3)" };
 
+  var win = document.getElementById("win");
   var plot = document.getElementById("plot");
   var strip = document.getElementById("strip");
+  var ticksG = document.getElementById("ticks");
   var marker = document.getElementById("marker");
   var readout = document.getElementById("readout");
-  if (!plot || !strip || !marker || !readout || MS.length !== KINDS.length) return;
+  if (!win || !plot || !strip || !marker || !readout || !ticksG || MS.length !== KINDS.length) return;
 
   var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var NS = "http://www.w3.org/2000/svg";
   var current = 203;
+  var demoToken = 0;
 
   var frag = document.createDocumentFragment();
   for (var i = 0; i < MS.length; i++) {
@@ -882,34 +1172,53 @@ undertow doctor</code></pre>
     r.setAttribute("y", String(100 - h));
     r.setAttribute("width", "0.62");
     r.setAttribute("height", String(h));
-    r.setAttribute("class", "tick " + CLASS[KINDS.charAt(i)]);
-    r.setAttribute("fill", "var(--" + CLASS[KINDS.charAt(i)] + ")");
-    r.setAttribute("opacity", failed ? "1" : ".52");
+    r.setAttribute("class", "tick");
+    r.setAttribute("fill", TONE[CLASS[KINDS.charAt(i)]]);
+    r.setAttribute("opacity", failed ? "1" : ".5");
     if (!reduce) r.style.transitionDelay = (i / MS.length * 0.55).toFixed(3) + "s";
     frag.appendChild(r);
   }
-  strip.appendChild(frag);
-  var ticks = strip.querySelectorAll(".tick");
+  ticksG.appendChild(frag);
+  var ticks = ticksG.querySelectorAll(".tick");
+  var chips = document.querySelectorAll(".ev-chip");
+  var cursorEl = document.querySelector(".win .cursor");
 
-  function say(index) {
-    current = index;
-    marker.setAttribute("x", String(index + 0.15));
-    plot.classList.add("is-active");
-    var kind = NAMES[KINDS.charAt(index)];
+  function placeCursor() {
+    var chipEl = document.querySelector('.ev-chip[data-seq="204"]');
+    if (!cursorEl || !chipEl) return;
+    var wr = win.getBoundingClientRect();
+    var cr = chipEl.getBoundingClientRect();
+    var size = cursorEl.getBoundingClientRect().width || 22;
+    cursorEl.style.left = (cr.right - wr.left - size * 4 / 22) + "px";
+    cursorEl.style.top = (cr.top + cr.height / 2 - wr.top - size * 3 / 22) + "px";
+  }
+  placeCursor();
+  window.addEventListener("resize", placeCursor);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(placeCursor);
+
+  function text(index) {
     var failed = FAIL.charAt(index) === "1";
-    readout.innerHTML = "event <b>#" + (index + 1) + "</b>, " + kind + ", " +
-      (failed ? "failed" : "ok") + ", " + MS[index].toFixed(1) + " ms";
+    return "event #" + (index + 1) + " · " + NAMES[KINDS.charAt(index)] + " · " +
+      (failed ? "failed" : "ok") + " · " + MS[index].toFixed(1) + " ms";
+  }
+
+  function say(index, fromUser) {
+    if (fromUser) { cancelDemo(); }
+    index = Math.max(0, Math.min(MS.length - 1, index));
+    current = index;
+    marker.setAttribute("x", String(index + 0.1));
+    readout.textContent = text(index);
     for (var j = 0; j < ticks.length; j++) ticks[j].classList.remove("is-current");
     if (ticks[index]) ticks[index].classList.add("is-current");
+    for (var k = 0; k < chips.length; k++) {
+      chips[k].classList.toggle("is-on", Number(chips[k].getAttribute("data-seq")) === index + 1);
+    }
   }
 
   function fromPointer(ev) {
     var box = plot.getBoundingClientRect();
     var x = (ev.clientX - box.left) / box.width;
-    var index = Math.floor(x * MS.length);
-    if (index < 0) index = 0;
-    if (index > MS.length - 1) index = MS.length - 1;
-    say(index);
+    say(Math.floor(x * MS.length), true);
   }
 
   var dragging = false;
@@ -918,14 +1227,9 @@ undertow doctor</code></pre>
     plot.setPointerCapture(ev.pointerId);
     fromPointer(ev);
   });
-  plot.addEventListener("pointermove", function (ev) {
-    if (dragging) fromPointer(ev);
-  });
+  plot.addEventListener("pointermove", function (ev) { if (dragging) fromPointer(ev); });
   plot.addEventListener("pointerup", function () { dragging = false; });
   plot.addEventListener("pointercancel", function () { dragging = false; });
-  plot.addEventListener("pointerleave", function () {
-    if (!dragging) plot.classList.remove("is-active");
-  });
   plot.addEventListener("keydown", function (ev) {
     var step = ev.shiftKey ? 10 : 1;
     var next = current;
@@ -935,24 +1239,71 @@ undertow doctor</code></pre>
     else if (ev.key === "End") next = MS.length - 1;
     else return;
     ev.preventDefault();
-    if (next < 0) next = 0;
-    if (next > MS.length - 1) next = MS.length - 1;
-    say(next);
+    say(next, true);
   });
+
+  function chip(ev) {
+    var seq = Number(ev.currentTarget.getAttribute("data-seq"));
+    say(seq - 1, true);
+    win.classList.remove("is-armed", "is-moving", "is-pressing");
+    win.classList.add("is-linked");
+  }
+  for (var c = 0; c < chips.length; c++) chips[c].addEventListener("click", chip);
+
+  function cancelDemo() {
+    demoToken++;
+    win.classList.remove("is-armed", "is-moving", "is-pressing");
+  }
+
+  function demo() {
+    if (reduce || demoToken !== 0) return;
+    var token = ++demoToken;
+    win.classList.add("is-armed");
+    readout.textContent = "click a citation to link its event";
+    for (var d = 0; d < chips.length; d++) chips[d].classList.remove("is-on");
+    window.setTimeout(function () {
+      if (token !== demoToken) return;
+      win.classList.add("is-moving");
+    }, 260);
+    window.setTimeout(function () {
+      if (token !== demoToken) return;
+      win.classList.add("is-pressing");
+    }, 1160);
+    window.setTimeout(function () {
+      if (token !== demoToken) return;
+      win.classList.remove("is-armed");
+      win.classList.add("is-linked");
+      say(203);
+    }, 1300);
+    window.setTimeout(function () {
+      if (token !== demoToken) return;
+      win.classList.remove("is-pressing");
+    }, 1460);
+    window.setTimeout(function () {
+      if (token !== demoToken) return;
+      win.classList.remove("is-moving", "is-linked");
+    }, 2000);
+    window.setTimeout(function () {
+      if (token !== demoToken) return;
+      win.classList.add("is-resting");
+    }, 5200);
+  }
+
   say(current);
 
   var io = new IntersectionObserver(function (entries) {
     entries.forEach(function (entry) {
-      if (entry.isIntersecting) {
-        entry.target.classList.add("in");
-        if (entry.target === plot) plot.classList.add("is-in");
-        io.unobserve(entry.target);
-      }
+      if (!entry.isIntersecting) return;
+      entry.target.classList.add("in");
+      if (entry.target === plot) plot.classList.add("is-in");
+      if (entry.target === win) demo();
+      io.unobserve(entry.target);
     });
   }, { rootMargin: "0px 0px -8% 0px", threshold: 0.08 });
 
   document.querySelectorAll(".reveal").forEach(function (el) { io.observe(el); });
   io.observe(plot);
+  io.observe(win);
 })();
 </script>
 </body>
